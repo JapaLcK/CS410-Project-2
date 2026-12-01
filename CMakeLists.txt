@@ -92,3 +92,11 @@ endif()
 add_executable(food_pantry src/main.cpp src/PantryDatabase.cpp)
 target_link_libraries(food_pantry PRIVATE pantry_lib ${pantry_sqlite_target})
 
+if(BUILD_TESTING)
+    add_test(
+        NAME pantry_menu_workflow
+        COMMAND ${CMAKE_COMMAND}
+            "-DAPP=$<TARGET_FILE:food_pantry>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_menu.cmake"
+    )
+endif()
