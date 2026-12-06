@@ -37,6 +37,17 @@ void displayInventory(const InventoryService& service) {
         return;
     }
 
+    const bool hasStock = std::any_of(
+        items.begin(), items.end(),
+        [](const FoodItem& item) {
+            return item.getQuantityAvailable() > 0;
+        }
+    );
+
+    if (!hasStock) {
+        std::cout << "No food is currently available for distribution.\n";
+    }
+
     std::cout << "\nCurrent inventory:\n";
 
     for (const FoodItem& item : items) {
@@ -46,6 +57,31 @@ void displayInventory(const InventoryService& service) {
                   << "\nCategory: " << item.getCategory()
                   << "\nStorage location: " << item.getStorageLocation()
                   << "\nExpires: " << item.getExpirationDate() << '\n';
+    }
+}
+
+void displayItemsNearingExpiration(const InventoryService& service) {
+    const std::string currentDate = getCurrentDate();
+
+    if (currentDate.empty()) {
+        return;
+    }
+
+    const auto items = service.getItemsNearingExpiration(currentDate);
+
+    if (items.empty()) {
+        std::cout << "No items are nearing expiration.\n";
+        return;
+    }
+
+    std::cout << "\nItems expiring today through seven days from today:\n";
+
+    for (const FoodItem& item : items) {
+        std::cout << item.getId() << " - " << item.getName()
+                  << "\nQuantity: " << item.getQuantityAvailable()
+                  << ' ' << item.getUnit()
+                  << "\nExpires: " << item.getExpirationDate()
+                  << "\n\n";
     }
 }
 
@@ -351,10 +387,11 @@ void runMenu(InventoryService& service) {
         std::cout << "\nFood Pantry Menu\n\n"
                   << "1. View inventory\n"
                   << "2. Add food item\n"
-                  << "3. Record donation\n"
-                  << "4. Register distribution\n"
-                  << "5. Exit\n"
-                  << "6. Remove food item\n"
+                  << "3. Remove food item\n"
+                  << "4. Record donation\n"
+                  << "5. Register distribution\n"
+                  << "6. View items nearing expiration\n"
+                  << "7. Exit\n"
                   << "Type :cancel at any prompt to return to the main menu.\n";
 
         int choice;
@@ -374,18 +411,21 @@ void runMenu(InventoryService& service) {
                 addFoodItem(service);
                 break;
             case 3:
-                recordDonation(service);
-                break;
-            case 4:
-                registerDistribution(service);
-                break;
-            case 5:
-                return;
-            case 6:
                 removeFoodItem(service);
                 break;
+            case 4:
+                recordDonation(service);
+                break;
+            case 5:
+                registerDistribution(service);
+                break;
+            case 6:
+                displayItemsNearingExpiration(service); 
+                break;
+            case 7:
+                return;
             default:
-                std::cout << "Please choose an option from 1 to 6.\n";
+                std::cout << "Please choose an option from 1 to 7.\n";
                 break;
         }
 

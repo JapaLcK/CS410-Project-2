@@ -39,3 +39,43 @@ TEST(DateUtilsTest, HandlesLeapYears) {
 TEST(DateUtilsTest, AcceptsValidPastDate) {
     EXPECT_TRUE(isValidCalendarDate("2025-12-13"));
 }
+TEST(DateUtilsTest, AddsSevenDaysWithinSameMonth) {
+    EXPECT_EQ(
+        getDateSevenDaysLater("2026-12-06"),
+        "2026-12-13"
+    );
+}
+
+TEST(DateUtilsTest, AddsSevenDaysAcrossMonthBoundary) {
+    EXPECT_EQ(
+        getDateSevenDaysLater("2026-04-28"),
+        "2026-05-05"
+    );
+}
+
+TEST(DateUtilsTest, AddsSevenDaysAcrossYearBoundary) {
+    EXPECT_EQ(
+        getDateSevenDaysLater("2026-12-28"),
+        "2027-01-04"
+    );
+}
+
+TEST(DateUtilsTest, AddsSevenDaysAcrossFebruary) {
+    // Leap year: February has 29 days.
+    EXPECT_EQ(
+        getDateSevenDaysLater("2028-02-23"),
+        "2028-03-01"
+    );
+
+    // Non-leap year: February has 28 days.
+    EXPECT_EQ(
+        getDateSevenDaysLater("2027-02-23"),
+        "2027-03-02"
+    );
+}
+
+TEST(DateUtilsTest, SevenDaysLaterRejectsInvalidDates) {
+    EXPECT_EQ(getDateSevenDaysLater(""), "");
+    EXPECT_EQ(getDateSevenDaysLater("2026-02-30"), "");
+    EXPECT_EQ(getDateSevenDaysLater("2026-2-03"), "");
+}
