@@ -19,16 +19,17 @@ actions in one session and see updated stock after each completed action.
 Invalid input prompts users to try again. Enter `:cancel` at any input prompt
 during an operation to discard that operation and return to the main menu.
 
-When adding food, users must enter a unique positive ID, a nonblank name, a
-positive starting quantity, and a valid expiration date that is today or later.
-Donations increase the stock of an existing food item.
+When adding food, users must enter a unique positive ID, a nonblank name, unit,
+category, and storage location, a positive starting quantity, and a valid
+expiration date that is today or later. Each accepted donation adds stock to
+an existing item and records its ID, quantity, and the current local date.
 
 Distribution requests require positive household and staff IDs, a valid
 calendar date, and sufficient stock of unexpired food. Repeated food item IDs
 accumulate their requested quantities. `InventoryService` validates the entire
 request before reducing stock or recording the distribution.
 
-Inventory and distribution records are saved in a local SQLite database when
+Inventory, donation, and distribution records are saved in a local SQLite database when
 the application exits normally. They are loaded the next time the program starts
 from the same directory.
 
@@ -89,18 +90,19 @@ Type :cancel at any prompt to return to the main menu.
 Choose an option:
 ```
 
-- **1. View inventory** displays food item IDs, names, quantities, and expiration dates.
-- **2. Add food item** asks for a unique positive ID, a nonblank name, a positive
-  starting quantity, and an expiration date in `YYYY-MM-DD` format.
+- **1. View inventory** displays food item IDs, names, quantities with units, categories, storage locations, and expiration dates.
+- **2. Add food item** asks for a unique positive ID, name, unit, category,
+  storage location, a positive starting quantity, and an expiration date in
+  `YYYY-MM-DD` format.
 - **3. Record donation** asks for an existing food item ID and a positive quantity
   to add to its stock.
 - **4. Register distribution** asks for a household ID, staff ID, and distribution
   date, followed by food item IDs and quantities. After adding at least one
   item, enter `0` at the food item ID prompt to submit the distribution.
-- **5. Exit** saves the current inventory and distribution history and closes the application.
+- **5. Exit** saves the current inventory and donation and distribution records and closes the application.
 - **6. Remove food item** asks for an existing food item ID and confirmation.
   Enter `y` to remove the item and all its remaining stock or `n` to return
-  to the main menu. Earlier distribution records retain the item ID.
+  to the main menu. Earlier donation and distribution records retain the item ID.
 
 ### Cancel an Operation
 
@@ -113,16 +115,18 @@ completed earlier in the session remain in effect.
 
 The application uses `food-pantry.sqlite3` in the directory where it was started.
 Choose **5. Exit** to save your work. Start the program from the same directory
-to load the saved inventory and distribution records. To run a fresh demo,
+to load the saved data. Older databases keep their inventory and distribution
+records. Existing items receive unit `units`, category `Uncategorized`, and
+storage location `Unspecified`. To run a fresh demo,
 launch the executable from a separate empty directory.
 
 On the first run, the application starts with this example inventory:
 
-| Food Item ID | Name | Quantity | Expiration Date |
-|---|---|---:|---|
-| 1 | Rice | 50 | 2027-12-31 |
-| 2 | Pasta | 30 | 2027-12-31 |
-| 3 | Beans | 20 | 2027-12-31 |
+| Food Item ID | Name | Quantity | Category | Storage Location | Expiration Date |
+|---|---|---:|---|---|---|
+| 1 | Rice | 50 bags | Grains | Dry storage | 2027-12-31 |
+| 2 | Pasta | 30 boxes | Grains | Dry storage | 2027-12-31 |
+| 3 | Beans | 20 cans | Canned goods | Dry storage | 2027-12-31 |
 
 ## Example Usage
 
@@ -130,7 +134,7 @@ Complete these steps with a fresh database:
 
 | Step | Menu option | Input | Expected result |
 |---|---:|---|---|
-| Add an item | 2 | ID `4`, name `Canned Soup`, quantity `20`, expiration `2028-12-31` | Canned Soup has 20 units. |
+| Add an item | 2 | ID `4`, name `Canned Soup`, unit `cans`, category `Canned goods`, storage location `Shelf A`, quantity `20`, expiration `2028-12-31` | Canned Soup has 20 units. |
 | Record a donation | 3 | Item ID `4`, quantity `5` | Stock increases to 25. |
 | View inventory | 1 | No additional input | Canned Soup shows 25 units. |
 | Cancel a distribution | 4 | Household ID `1`, staff ID `1`, today's date, item ID `4`, quantity `10`, then `:cancel` at the next item ID prompt | The main menu returns and Canned Soup still has 25 units. |
@@ -185,13 +189,19 @@ Distribution recorded successfully.
 
 Current inventory:
 1 - Rice
-Quantity: 45
+Quantity: 45 bags
+Category: Grains
+Storage location: Dry storage
 Expires: 2027-12-31
 2 - Pasta
-Quantity: 27
+Quantity: 27 boxes
+Category: Grains
+Storage location: Dry storage
 Expires: 2027-12-31
 3 - Beans
-Quantity: 20
+Quantity: 20 cans
+Category: Canned goods
+Storage location: Dry storage
 Expires: 2027-12-31
 Recorded distributions: 1
 ```
@@ -234,8 +244,9 @@ requests. Check the pull request's **Checks** tab for the current CI result.
   items expire after `2027-12-31`.
 - Household and staff IDs must be positive. The application stores them as
   entered without looking up household or staff records.
-- Donations increase stock for an existing item without tracking separate
-  batches or expiration dates.
+- Expiration dates are required. Support for optional expiration dates is unfinished.
+- Donation records are stored in SQLite. The console has no history view or
+  separate batch tracking.
 - Distribution dates can be any valid calendar date.
 - Search, reports, and additional item-status features listed in the project
   goals are outside the current console workflow.

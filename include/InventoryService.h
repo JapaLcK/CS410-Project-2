@@ -9,18 +9,27 @@
 #include "FoodItem.h"
 #include "Distribution.h"
 
+struct Donation {
+    int foodItemId;
+    int quantity;
+    std::string date;
+};
+
 class InventoryService {
 private:
     // The map stores each item by ID and keeps the IDs sorted.
     std::map<int, FoodItem> inventory;
     std::vector<Distribution> distributions;
+    std::vector<Donation> donations;
 
 public:
     bool addFoodItem(const FoodItem& item);
 
     bool removeFoodItem(int foodItemId);
 
-    bool addDonation(int foodItemId, int quantity);
+    bool addDonation(int foodItemId, int quantity, const std::string& date);
+
+    const std::vector<Donation>& getDonations() const;
 
     bool processDistribution(
         const Distribution& distribution,
@@ -29,7 +38,8 @@ public:
     );
 
     InventoryService() = default;
-    explicit InventoryService(std::vector<Distribution> savedDistributions);
+    InventoryService(std::vector<Distribution> savedDistributions,
+                     std::vector<Donation> savedDonations);
 
     const std::vector<Distribution>& getDistributions() const;
 

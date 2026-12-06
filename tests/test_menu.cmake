@@ -31,9 +31,9 @@ endfunction()
 
 # Add 20 units, donate 5, cancel a draft for 10, then distribute 3.
 run_menu(
-    "2\n4\nCanned Soup\n20\n2099-12-31\n3\n4\n5\n4\n1\n1\n2026-11-24\n4\n10\n:cancel\n1\n4\n1\n1\n2026-11-24\n4\n3\n0\n6\n2\ny\n5\n"
+    "2\n4\nCanned Soup\ncans\nCanned goods\nShelf A\n20\n2099-12-31\n3\n4\n5\n4\n1\n1\n2026-11-24\n4\n10\n:cancel\n1\n4\n1\n1\n2026-11-24\n4\n3\n0\n6\n2\ny\n5\n"
     "Canceled. Returning to the main menu."
-    "4 - Canned Soup\nQuantity: 22"
+    "4 - Canned Soup\nQuantity: 22 cans\nCategory: Canned goods\nStorage location: Shelf A"
     "Recorded distributions: 1"
     "Food item removed successfully."
 )
@@ -41,8 +41,8 @@ run_menu(
 # Restart, verify saved stock and distribution history, then remove all items.
 run_menu(
     "1\n4\n1\n1\n2026-11-24\n4\n1\n0\n6\n1\ny\n6\n3\ny\n6\n4\ny\n5\n"
-    "4 - Canned Soup\nQuantity: 22"
-    "4 - Canned Soup\nQuantity: 21"
+    "4 - Canned Soup\nQuantity: 22 cans\nCategory: Canned goods\nStorage location: Shelf A"
+    "4 - Canned Soup\nQuantity: 21 cans\nCategory: Canned goods\nStorage location: Shelf A"
     "Recorded distributions: 2"
 )
 

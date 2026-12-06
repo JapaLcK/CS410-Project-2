@@ -42,6 +42,9 @@ void displayInventory(const InventoryService& service) {
     for (const FoodItem& item : items) {
         std::cout << item.getId() << " - " << item.getName()
                   << "\nQuantity: " << item.getQuantityAvailable()
+                  << ' ' << item.getUnit()
+                  << "\nCategory: " << item.getCategory()
+                  << "\nStorage location: " << item.getStorageLocation()
                   << "\nExpires: " << item.getExpirationDate() << '\n';
     }
 }
@@ -81,6 +84,11 @@ void recordDonation(InventoryService& service) {
     const int maximumDonation =
         std::numeric_limits<int>::max() - item->getQuantityAvailable();
 
+    const std::string date = getCurrentDate();
+    if (date.empty()) {
+        return;
+    }
+
     int quantity;
     while (readInteger("Donation quantity: ", quantity, 1)) {
         if (quantity > maximumDonation) {
@@ -89,7 +97,7 @@ void recordDonation(InventoryService& service) {
             continue;
         }
 
-        if (!service.addDonation(foodItemId, quantity)) {
+        if (!service.addDonation(foodItemId, quantity, date)) {
             std::cout << "Could not record the donation. Please try again.\n";
             continue;
         }
@@ -219,6 +227,16 @@ void registerDistribution(InventoryService& service) {
               << service.getDistributionCount() << '\n';
 }
 
+bool readRequiredText(const std::string& label, std::string& value) {
+    while (readLine(label + ": ", value)) {
+        if (value.find_first_not_of(" \t\r\n\f\v") != std::string::npos) {
+            return true;
+        }
+        std::cout << label << " cannot be blank. Please try again.\n";
+    }
+    return false;
+}
+
 void addFoodItem(InventoryService& service) {
     std::cout << "\nAdd Food Item\n\n";
 
@@ -236,16 +254,14 @@ void addFoodItem(InventoryService& service) {
     }
 
     std::string name;
-    while (true) {
-        if (!readLine("Food name: ", name)) {
-            return;
-        }
-
-        if (name.find_first_not_of(" \t\r\n\f\v") != std::string::npos) {
-            break;
-        }
-
-        std::cout << "Food name cannot be blank. Please try again.\n";
+    std::string unit;
+    std::string category;
+    std::string storageLocation;
+    if (!readRequiredText("Food name", name) ||
+        !readRequiredText("Unit", unit) ||
+        !readRequiredText("Category", category) ||
+        !readRequiredText("Storage location", storageLocation)) {
+        return;
     }
 
     int quantity;
@@ -279,11 +295,12 @@ void addFoodItem(InventoryService& service) {
         break;
     }
 
-    if (service.addFoodItem(FoodItem(id, name, quantity, expirationDate))) {
+    if (service.addFoodItem(FoodItem(id, name, quantity, expirationDate,
+                                     unit, category, storageLocation))) {
         std::cout << "Food item added successfully.\n";
     } else {
         std::cout << "Could not add the item. Check for a duplicate ID, "
-                     "a blank name, or an invalid expiration date.\n";
+                     "blank required fields, or an invalid expiration date.\n";
     }
 }
 

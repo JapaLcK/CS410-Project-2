@@ -1,13 +1,14 @@
 
 #include "FoodItem.h"
 
+#include <utility>
+
 FoodItem::FoodItem(int id, std::string name, int quantityAvailable,
-                   std::string expirationDate) {
-    this->id = id;
-    this->name = name;
-    this->quantityAvailable = quantityAvailable;
-    this->expirationDate = expirationDate;
-}
+                   std::string expirationDate, std::string unit,
+                   std::string category, std::string storageLocation)
+    : id(id), name(std::move(name)), quantityAvailable(quantityAvailable),
+      expirationDate(std::move(expirationDate)), unit(std::move(unit)),
+      category(std::move(category)), storageLocation(std::move(storageLocation)) {}
 
 int FoodItem::getId() const {
     return id;
@@ -23,6 +24,18 @@ int FoodItem::getQuantityAvailable() const {
 
 std::string FoodItem::getExpirationDate() const {
     return expirationDate;
+}
+
+const std::string& FoodItem::getUnit() const {
+    return unit;
+}
+
+const std::string& FoodItem::getCategory() const {
+    return category;
+}
+
+const std::string& FoodItem::getStorageLocation() const {
+    return storageLocation;
 }
 
 bool FoodItem::reduceQuantity(int quantity) {

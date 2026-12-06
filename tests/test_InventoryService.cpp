@@ -8,7 +8,7 @@
 TEST(InventoryServiceTest, SuccessfulDistributionUpdatesStock) {
     InventoryService service;
     service.addFoodItem(
-        FoodItem(101, "Canned Soup", 10, "2026-12-31"));
+        FoodItem(101, "Canned Soup", 10, "2026-12-31", "packages", "Shelf-stable", "Shelf A"));
 
     Distribution distribution(1, 2, "2026-10-27");
     distribution.addItem(101, 3);
@@ -25,9 +25,9 @@ TEST(InventoryServiceTest, SuccessfulDistributionUpdatesStock) {
 TEST(InventoryServiceTest, RejectsInsufficientStockWithoutChangingAnyStock) {
     InventoryService service;
     service.addFoodItem(
-        FoodItem(101, "Canned Soup", 10, "2026-12-31"));
+        FoodItem(101, "Canned Soup", 10, "2026-12-31", "packages", "Shelf-stable", "Shelf A"));
     service.addFoodItem(
-        FoodItem(102, "Cereal", 3, "2026-12-31"));
+        FoodItem(102, "Cereal", 3, "2026-12-31", "packages", "Shelf-stable", "Shelf A"));
 
     Distribution distribution(1, 2, "2026-10-27");
     distribution.addItem(101, 4);
@@ -46,9 +46,9 @@ TEST(InventoryServiceTest, RejectsInsufficientStockWithoutChangingAnyStock) {
 TEST(InventoryServiceTest, RejectsExpiredFoodWithoutChangingStock) {
     InventoryService service;
     service.addFoodItem(
-        FoodItem(101, "Canned Soup", 10, "2026-10-26"));
+        FoodItem(101, "Canned Soup", 10, "2026-10-26", "packages", "Shelf-stable", "Shelf A"));
     service.addFoodItem(
-        FoodItem(102, "Cereal", 8, "2026-12-31"));
+        FoodItem(102, "Cereal", 8, "2026-12-31", "packages", "Shelf-stable", "Shelf A"));
 
     Distribution distribution(1, 2, "2026-10-27");
     distribution.addItem(101, 2);
@@ -67,7 +67,7 @@ TEST(InventoryServiceTest, RejectsExpiredFoodWithoutChangingStock) {
 TEST(InventoryServiceTest, RejectsUnknownFoodWithoutChangingStock) {
     InventoryService service;
     service.addFoodItem(
-        FoodItem(101, "Canned Soup", 10, "2026-12-31"));
+        FoodItem(101, "Canned Soup", 10, "2026-12-31", "packages", "Shelf-stable", "Shelf A"));
 
     Distribution distribution(1, 2, "2026-10-27");
     distribution.addItem(101, 2);
@@ -85,10 +85,14 @@ TEST(InventoryServiceTest, RejectsUnknownFoodWithoutChangingStock) {
 TEST(InventoryServiceTest, AddsDonationToInventory) {
     InventoryService service;
     service.addFoodItem(
-        FoodItem(101, "Canned Soup", 10, "2026-12-31"));
+        FoodItem(101, "Canned Soup", 10, "2026-12-31", "packages", "Shelf-stable", "Shelf A"));
 
-    EXPECT_TRUE(service.addDonation(101, 5));
+    EXPECT_TRUE(service.addDonation(101, 5, "2026-12-05"));
     EXPECT_EQ(service.getFoodItem(101)->getQuantityAvailable(), 15);
+    ASSERT_EQ(service.getDonations().size(), 1u);
+    EXPECT_EQ(service.getDonations().front().foodItemId, 101);
+    EXPECT_EQ(service.getDonations().front().quantity, 5);
+    EXPECT_EQ(service.getDonations().front().date, "2026-12-05");
 }
 
 
@@ -97,10 +101,11 @@ TEST(InventoryServiceTest, DonationThenDistributionUpdatesFinalStock) {
 
     // Start with 10 cans of soup.
     ASSERT_TRUE(service.addFoodItem(
-        FoodItem(101, "Canned Soup", 10, "2026-12-31")));
+        FoodItem(101, "Canned Soup", 10, "2026-12-31",
+                 "cans", "Canned goods", "Shelf A")));
 
     // Receive a donation of 5 cans.
-    ASSERT_TRUE(service.addDonation(101, 5));
+    ASSERT_TRUE(service.addDonation(101, 5, "2026-10-27"));
     EXPECT_EQ(service.getFoodItem(101)->getQuantityAvailable(), 15);
 
     // Distribute 8 cans.
@@ -126,7 +131,7 @@ TEST(InventoryServiceTest, RejectsInvalidDistributionDatesWithoutChangingStock) 
 
         // Start each case with 10 units of unexpired rice.
         InventoryService service;
-        ASSERT_TRUE(service.addFoodItem(FoodItem(1, "Rice", 10, "2029-12-31")));
+        ASSERT_TRUE(service.addFoodItem(FoodItem(1, "Rice", 10, "2029-12-31", "packages", "Shelf-stable", "Shelf A")));
 
         // Request 3 units so the date is the only invalid part of the request.
         Distribution distribution(1, 2, date);
@@ -146,7 +151,7 @@ TEST(InventoryServiceTest, RejectsInvalidDistributionDatesWithoutChangingStock) 
 TEST(InventoryServiceTest, AcceptsDistributionOnLeapDay) {
     // Start with 10 units of unexpired rice.
     InventoryService service;
-    ASSERT_TRUE(service.addFoodItem(FoodItem(1, "Rice", 10, "2029-12-31")));
+    ASSERT_TRUE(service.addFoodItem(FoodItem(1, "Rice", 10, "2029-12-31", "packages", "Shelf-stable", "Shelf A")));
 
     // February 29 exists in 2028. Request 3 units on that date.
     Distribution distribution(1, 2, "2028-02-29");
@@ -162,8 +167,8 @@ TEST(InventoryServiceTest, AcceptsDistributionOnLeapDay) {
 TEST(InventoryServiceTest, AddsFoodItemAndRejectsDuplicateId) {
     InventoryService service;
     // A new item can start at zero stock and have a leap-day expiration date.
-    ASSERT_TRUE(service.addFoodItem(FoodItem(101, "Canned Soup", 0, "2028-02-29")));
-    EXPECT_FALSE(service.addFoodItem(FoodItem(101, "Cereal", 20, "2029-12-31")));
+    ASSERT_TRUE(service.addFoodItem(FoodItem(101, "Canned Soup", 0, "2028-02-29", "packages", "Shelf-stable", "Shelf A")));
+    EXPECT_FALSE(service.addFoodItem(FoodItem(101, "Cereal", 20, "2029-12-31", "packages", "Shelf-stable", "Shelf A")));
 
     // The rejected duplicate must leave the original item in place.
     const FoodItem* item = service.getFoodItem(101);
@@ -177,41 +182,44 @@ TEST(InventoryServiceTest, RejectsInvalidFoodItems) {
     InventoryService service;
 
     // Try invalid IDs, quantities, names, and dates.
-    EXPECT_FALSE(service.addFoodItem(FoodItem(0, "Soup", 10, "2028-12-31")));
-    EXPECT_FALSE(service.addFoodItem(FoodItem(-1, "Soup", 10, "2028-12-31")));
-    EXPECT_FALSE(service.addFoodItem(FoodItem(101, "Soup", -1, "2028-12-31")));
-    EXPECT_FALSE(service.addFoodItem(FoodItem(101, "", 10, "2028-12-31")));
-    EXPECT_FALSE(service.addFoodItem(FoodItem(101, " \t", 10, "2028-12-31")));
-    EXPECT_FALSE(service.addFoodItem(FoodItem(101, "Soup", 10, "2028-2-29")));
-    EXPECT_FALSE(service.addFoodItem(FoodItem(101, "Soup", 10, "2027-02-29")));
+    EXPECT_FALSE(service.addFoodItem(FoodItem(0, "Soup", 10, "2028-12-31", "packages", "Shelf-stable", "Shelf A")));
+    EXPECT_FALSE(service.addFoodItem(FoodItem(-1, "Soup", 10, "2028-12-31", "packages", "Shelf-stable", "Shelf A")));
+    EXPECT_FALSE(service.addFoodItem(FoodItem(101, "Soup", -1, "2028-12-31", "packages", "Shelf-stable", "Shelf A")));
+    EXPECT_FALSE(service.addFoodItem(FoodItem(101, "", 10, "2028-12-31", "packages", "Shelf-stable", "Shelf A")));
+    EXPECT_FALSE(service.addFoodItem(FoodItem(101, " \t", 10, "2028-12-31", "packages", "Shelf-stable", "Shelf A")));
+    EXPECT_FALSE(service.addFoodItem(FoodItem(101, "Soup", 10, "2028-2-29", "packages", "Shelf-stable", "Shelf A")));
+    EXPECT_FALSE(service.addFoodItem(FoodItem(101, "Soup", 10, "2027-02-29", "packages", "Shelf-stable", "Shelf A")));
     EXPECT_TRUE(service.getInventoryItems().empty());
 }
 
 TEST(InventoryServiceTest, RejectsInvalidDonationsWithoutChangingStock) {
     InventoryService service;
-    ASSERT_TRUE(service.addFoodItem(FoodItem(101, "Canned Soup", 10, "2028-12-31")));
+    ASSERT_TRUE(service.addFoodItem(FoodItem(101, "Canned Soup", 10, "2028-12-31", "packages", "Shelf-stable", "Shelf A")));
 
     // A donation must have a positive quantity and refer to an existing item.
-    EXPECT_FALSE(service.addDonation(101, 0));
-    EXPECT_FALSE(service.addDonation(101, -1));
-    EXPECT_FALSE(service.addDonation(999, 5));
+    EXPECT_FALSE(service.addDonation(101, 0, "2026-12-05"));
+    EXPECT_FALSE(service.addDonation(101, -1, "2026-12-05"));
+    EXPECT_FALSE(service.addDonation(999, 5, "2026-12-05"));
+    EXPECT_FALSE(service.addDonation(101, 5, "2026-02-30"));
+    EXPECT_TRUE(service.getDonations().empty());
 
     EXPECT_EQ(service.getFoodItem(101)->getQuantityAvailable(), 10);
     EXPECT_EQ(service.getFoodItem(999), nullptr);
 
     // Stock can reach the largest int, but the next unit must be rejected.
     const int maxStock = std::numeric_limits<int>::max();
-    ASSERT_TRUE(service.addFoodItem(FoodItem(102, "Cereal", maxStock - 1, "2028-12-31")));
-    ASSERT_TRUE(service.addDonation(102, 1));
-    EXPECT_FALSE(service.addDonation(102, 1));
+    ASSERT_TRUE(service.addFoodItem(FoodItem(102, "Cereal", maxStock - 1, "2028-12-31", "packages", "Shelf-stable", "Shelf A")));
+    ASSERT_TRUE(service.addDonation(102, 1, "2026-12-05"));
+    EXPECT_FALSE(service.addDonation(102, 1, "2026-12-05"));
     EXPECT_EQ(service.getFoodItem(102)->getQuantityAvailable(), maxStock);
+    EXPECT_EQ(service.getDonations().size(), 1u);
 }
 
 TEST(InventoryServiceTest, ListsAllInventoryItemsInIdOrderWithCurrentStock) {
     InventoryService service;
     EXPECT_TRUE(service.getInventoryItems().empty());
-    ASSERT_TRUE(service.addFoodItem(FoodItem(102, "Cereal", 10, "2028-12-31")));
-    ASSERT_TRUE(service.addFoodItem(FoodItem(101, "Canned Soup", 0, "2028-12-31")));
+    ASSERT_TRUE(service.addFoodItem(FoodItem(102, "Cereal", 10, "2028-12-31", "packages", "Shelf-stable", "Shelf A")));
+    ASSERT_TRUE(service.addFoodItem(FoodItem(101, "Canned Soup", 0, "2028-12-31", "packages", "Shelf-stable", "Shelf A")));
 
     // Insertion order is 102, then 101. The list should start at 101.
     const auto beforeDonation = service.getInventoryItems();
@@ -221,11 +229,33 @@ TEST(InventoryServiceTest, ListsAllInventoryItemsInIdOrderWithCurrentStock) {
     EXPECT_EQ(beforeDonation[1].getId(), 102);
 
     // A fresh list shows the donation, and the earlier snapshot keeps its old value.
-    ASSERT_TRUE(service.addDonation(101, 5));
+    ASSERT_TRUE(service.addDonation(101, 5, "2026-12-05"));
     const auto afterDonation = service.getInventoryItems();
     ASSERT_EQ(afterDonation.size(), 2u);
     EXPECT_EQ(afterDonation[0].getId(), 101);
     EXPECT_EQ(afterDonation[0].getQuantityAvailable(), 5);
     EXPECT_EQ(afterDonation[1].getQuantityAvailable(), 10);
     EXPECT_EQ(beforeDonation[0].getQuantityAvailable(), 0);
+}
+
+TEST(InventoryServiceTest, RequiresFoodItemDetailsAndExpirationDate) {
+    InventoryService service;
+
+    EXPECT_FALSE(service.addFoodItem(
+        FoodItem(101, "Soup", 10, "2028-12-31", "", "Canned goods", "Shelf A")));
+    EXPECT_FALSE(service.addFoodItem(
+        FoodItem(101, "Soup", 10, "2028-12-31", "cans", " \t", "Shelf A")));
+    EXPECT_FALSE(service.addFoodItem(
+        FoodItem(101, "Soup", 10, "2028-12-31", "cans", "Canned goods", " ")));
+    EXPECT_FALSE(service.addFoodItem(
+        FoodItem(101, "Soup", 10, "", "cans", "Canned goods", "Shelf A")));
+    EXPECT_TRUE(service.getInventoryItems().empty());
+
+    ASSERT_TRUE(service.addFoodItem(
+        FoodItem(101, "Soup", 10, "2028-12-31", "cans", "Canned goods", "Shelf A")));
+    const FoodItem* item = service.getFoodItem(101);
+    ASSERT_NE(item, nullptr);
+    EXPECT_EQ(item->getUnit(), "cans");
+    EXPECT_EQ(item->getCategory(), "Canned goods");
+    EXPECT_EQ(item->getStorageLocation(), "Shelf A");
 }
