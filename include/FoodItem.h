@@ -10,15 +10,23 @@ private:
     std::string name;
     int quantityAvailable;
     std::string expirationDate;
+    std::string unit;
+    std::string category;
+    std::string storageLocation;
 
 public:
     FoodItem(int id, std::string name, int quantityAvailable,
-             std::string expirationDate);
+             std::string expirationDate, std::string unit,
+             std::string category, std::string storageLocation);
 
     int getId() const;
     std::string getName() const;
     int getQuantityAvailable() const;
     std::string getExpirationDate() const;
+
+    const std::string& getUnit() const;
+    const std::string& getCategory() const;
+    const std::string& getStorageLocation() const;
 
     bool reduceQuantity(int quantity);
     void addQuantity(int quantity);

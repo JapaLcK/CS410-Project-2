@@ -4,18 +4,27 @@
 #include <utility>
 #include <limits>
 
-InventoryService::InventoryService(std::vector<Distribution> savedDistributions)
-    : distributions(std::move(savedDistributions)) {}
+InventoryService::InventoryService(std::vector<Distribution> savedDistributions,
+                                   std::vector<Donation> savedDonations)
+    : distributions(std::move(savedDistributions)),
+      donations(std::move(savedDonations)) {}
+
+const std::vector<Donation>& InventoryService::getDonations() const {
+    return donations;
+}
 
 const std::vector<Distribution>& InventoryService::getDistributions() const {
     return distributions;
 }
 
 bool InventoryService::addFoodItem(const FoodItem& item) {
-    // Validate the item before inserting it into inventory.
+    constexpr const char* whitespace = " \t\n\r\f\v";
     if (item.getId() <= 0 ||
         item.getQuantityAvailable() < 0 ||
-        item.getName().find_first_not_of(" \t\n\r\f\v") == std::string::npos ||
+        item.getName().find_first_not_of(whitespace) == std::string::npos ||
+        item.getUnit().find_first_not_of(whitespace) == std::string::npos ||
+        item.getCategory().find_first_not_of(whitespace) == std::string::npos ||
+        item.getStorageLocation().find_first_not_of(whitespace) == std::string::npos ||
         !isValidCalendarDate(item.getExpirationDate())) {
         return false;
     }
@@ -28,10 +37,10 @@ bool InventoryService::removeFoodItem(int foodItemId) {
     return inventory.erase(foodItemId) != 0;
 }
 
-bool InventoryService::addDonation(int foodItemId, int quantity) {
-    // Find the item by ID and require a positive donation quantity.
+bool InventoryService::addDonation(int foodItemId, int quantity,
+                                   const std::string& date) {
     auto it = inventory.find(foodItemId);
-    if (it == inventory.end() || quantity <= 0) {
+    if (it == inventory.end() || quantity <= 0 || !isValidCalendarDate(date)) {
         return false;
     }
     
@@ -42,7 +51,7 @@ bool InventoryService::addDonation(int foodItemId, int quantity) {
         return false;
     }
 
-    // Update stock only after all checks pass.
+    donations.push_back({foodItemId, quantity, date});
     item.addQuantity(quantity);
     return true;
 }

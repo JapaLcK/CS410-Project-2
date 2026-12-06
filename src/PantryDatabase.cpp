@@ -89,8 +89,13 @@ PantryDatabase::PantryDatabase(const char* path) {
     execute("PRAGMA foreign_keys = ON");
     execute("BEGIN IMMEDIATE");
 
-    Statement version(database.get(), "PRAGMA user_version");
-    if (version.next() && version.integer(0) > 1) {
+    int schemaVersion;
+    {
+        Statement version(database.get(), "PRAGMA user_version");
+        version.next();
+        schemaVersion = version.integer(0);
+    }
+    if (schemaVersion > 2) {
         throw std::runtime_error("The pantry database was created by a newer version.");
     }
 
@@ -109,6 +114,13 @@ PantryDatabase::PantryDatabase(const char* path) {
             date TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS donations (
+            id INTEGER PRIMARY KEY,
+            food_item_id INTEGER NOT NULL CHECK (food_item_id > 0),
+            quantity INTEGER NOT NULL CHECK (quantity > 0),
+            date TEXT NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS distribution_items (
             distribution_id INTEGER NOT NULL REFERENCES distributions(id),
             food_item_id INTEGER NOT NULL,
@@ -116,6 +128,14 @@ PantryDatabase::PantryDatabase(const char* path) {
             PRIMARY KEY (distribution_id, food_item_id)
         );
     )sql");
+
+    if (schemaVersion < 2) {
+        execute(R"sql(
+            ALTER TABLE inventory ADD COLUMN unit TEXT NOT NULL DEFAULT 'units';
+            ALTER TABLE inventory ADD COLUMN category TEXT NOT NULL DEFAULT 'Uncategorized';
+            ALTER TABLE inventory ADD COLUMN storage_location TEXT NOT NULL DEFAULT 'Unspecified';
+        )sql");
+    }
 }
 
 InventoryService PantryDatabase::load() const {
@@ -142,13 +162,24 @@ InventoryService PantryDatabase::load() const {
         distributions.back().addItem(history.integer(4), history.integer(5));
     }
 
-    InventoryService service(std::move(distributions));
+    std::vector<Donation> donations;
+    Statement donationHistory(database.get(),
+        "SELECT food_item_id, quantity, date FROM donations ORDER BY id");
+    while (donationHistory.next()) {
+        donations.push_back({
+            donationHistory.integer(0), donationHistory.integer(1), donationHistory.text(2)
+        });
+    }
+
+    InventoryService service(std::move(distributions), std::move(donations));
     Statement stock(database.get(),
-                    "SELECT id, name, quantity, expiration_date FROM inventory");
+                    "SELECT id, name, quantity, expiration_date, unit, category, "
+                    "storage_location FROM inventory");
 
     while (stock.next()) {
         FoodItem item(stock.integer(0), stock.text(1),
-                      stock.integer(2), stock.text(3));
+                      stock.integer(2), stock.text(3), stock.text(4),
+                      stock.text(5), stock.text(6));
 
         if (!service.addFoodItem(item)) {
             throw std::runtime_error("Invalid food item in the pantry database.");
@@ -157,20 +188,21 @@ InventoryService PantryDatabase::load() const {
 
     Statement version(database.get(), "PRAGMA user_version");
     if (version.next() && version.integer(0) == 0) {
-        service.addFoodItem(FoodItem(1, "Rice", 50, "2027-12-31"));
-        service.addFoodItem(FoodItem(2, "Pasta", 30, "2027-12-31"));
-        service.addFoodItem(FoodItem(3, "Beans", 20, "2027-12-31"));
+        service.addFoodItem(FoodItem(1, "Rice", 50, "2027-12-31", "bags", "Grains", "Dry storage"));
+        service.addFoodItem(FoodItem(2, "Pasta", 30, "2027-12-31", "boxes", "Grains", "Dry storage"));
+        service.addFoodItem(FoodItem(3, "Beans", 20, "2027-12-31", "cans", "Canned goods", "Dry storage"));
     }
 
     return service;
 }
 
 void PantryDatabase::save(const InventoryService& service) {
-    execute("DELETE FROM distribution_items; DELETE FROM distributions; DELETE FROM inventory;");
+    execute("DELETE FROM distribution_items; DELETE FROM distributions; "
+            "DELETE FROM donations; DELETE FROM inventory;");
 
     Statement stock(database.get(), R"sql(
-        INSERT INTO inventory (id, name, quantity, expiration_date)
-        VALUES (?, ?, ?, ?)
+        INSERT INTO inventory (id, name, quantity, expiration_date, unit, category, storage_location)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
     )sql");
 
     for (const auto& item : service.getInventoryItems()) {
@@ -178,6 +210,9 @@ void PantryDatabase::save(const InventoryService& service) {
         stock.bind(2, item.getName());
         stock.bind(3, item.getQuantityAvailable());
         stock.bind(4, item.getExpirationDate());
+        stock.bind(5, item.getUnit());
+        stock.bind(6, item.getCategory());
+        stock.bind(7, item.getStorageLocation());
         stock.insert();
     }
 
@@ -208,7 +243,19 @@ void PantryDatabase::save(const InventoryService& service) {
         }
     }
 
-    execute("PRAGMA user_version = 1; COMMIT;");
+    Statement donationHistory(database.get(), R"sql(
+        INSERT INTO donations (food_item_id, quantity, date)
+        VALUES (?, ?, ?)
+    )sql");
+
+    for (const auto& donation : service.getDonations()) {
+        donationHistory.bind(1, donation.foodItemId);
+        donationHistory.bind(2, donation.quantity);
+        donationHistory.bind(3, donation.date);
+        donationHistory.insert();
+    }
+
+    execute("PRAGMA user_version = 2; COMMIT;");
 }
 
 void PantryDatabase::execute(const char* sql) const {
