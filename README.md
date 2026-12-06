@@ -226,8 +226,9 @@ Automated tests cover:
 - Calendar-date formats, month lengths, and leap-year rules.
 - Numeric input validation, retry messages, and end-of-input handling.
 
-Use the **Example Usage** steps to manually verify cancellation, item removal,
-and persistence after a restart.
+Automated menu integration tests cover cancellation, item removal,
+and persistence after a restart. The **Example Usage** steps can
+also be used for manual verification.
 
 ## Continuous Integration
 

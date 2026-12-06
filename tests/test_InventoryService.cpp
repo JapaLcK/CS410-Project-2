@@ -95,6 +95,34 @@ TEST(InventoryServiceTest, AddsDonationToInventory) {
     EXPECT_EQ(service.getDonations().front().date, "2026-12-05");
 }
 
+
+TEST(InventoryServiceTest, DonationThenDistributionUpdatesFinalStock) {
+    InventoryService service;
+
+    // Start with 10 cans of soup.
+    ASSERT_TRUE(service.addFoodItem(
+        FoodItem(101, "Canned Soup", 10, "2026-12-31",
+                 "cans", "Canned goods", "Shelf A")));
+
+    // Receive a donation of 5 cans.
+    ASSERT_TRUE(service.addDonation(101, 5, "2026-10-27"));
+    EXPECT_EQ(service.getFoodItem(101)->getQuantityAvailable(), 15);
+
+    // Distribute 8 cans.
+    Distribution distribution(1, 2, "2026-10-27");
+    ASSERT_TRUE(distribution.addItem(101, 8));
+
+    std::string error;
+    ASSERT_TRUE(service.processDistribution(
+        distribution, "2026-10-27", error));
+
+    // Verify the final inventory and distribution record.
+    EXPECT_EQ(service.getFoodItem(101)->getQuantityAvailable(), 7);
+    EXPECT_EQ(service.getDistributionCount(), 1);
+    EXPECT_EQ(error, "Distribution completed successfully.");
+}
+
+
 TEST(InventoryServiceTest, RejectsInvalidDistributionDatesWithoutChangingStock) {
     // Cover an impossible day, a missing leading zero, and a non-leap century year.
     for (const char* date : {"2026-02-30", "2026-2-03", "1900-02-29"}) {

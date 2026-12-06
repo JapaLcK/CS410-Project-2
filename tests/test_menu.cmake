@@ -1,0 +1,55 @@
+string(RANDOM LENGTH 12 test_id)
+set(test_dir "${CMAKE_CURRENT_BINARY_DIR}/pantry-menu-test-${test_id}")
+file(MAKE_DIRECTORY "${test_dir}")
+
+function(run_menu input)
+    file(WRITE "${test_dir}/input.txt" "${input}")
+
+    execute_process(
+        COMMAND "${APP}"
+        WORKING_DIRECTORY "${test_dir}"
+        INPUT_FILE "${test_dir}/input.txt"
+        OUTPUT_VARIABLE output
+        ERROR_VARIABLE errors
+        RESULT_VARIABLE status
+        TIMEOUT 10
+    )
+
+    if(NOT status STREQUAL "0")
+        message(FATAL_ERROR "Pantry exited with ${status}: ${errors}\n${output}")
+    endif()
+
+    foreach(expected IN LISTS ARGN)
+        string(FIND "${output}" "${expected}" match)
+        if(match EQUAL -1)
+            message(FATAL_ERROR "Missing expected output: ${expected}\n${output}")
+        endif()
+    endforeach()
+
+    set(menu_output "${output}" PARENT_SCOPE)
+endfunction()
+
+# Add 20 units, donate 5, cancel a draft for 10, then distribute 3.
+run_menu(
+    "2\n4\nCanned Soup\ncans\nCanned goods\nShelf A\n20\n2099-12-31\n3\n4\n5\n4\n1\n1\n2026-11-24\n4\n10\n:cancel\n1\n4\n1\n1\n2026-11-24\n4\n3\n0\n6\n2\ny\n5\n"
+    "Canceled. Returning to the main menu."
+    "4 - Canned Soup\nQuantity: 22 cans\nCategory: Canned goods\nStorage location: Shelf A"
+    "Recorded distributions: 1"
+    "Food item removed successfully."
+)
+
+# Restart, verify saved stock and distribution history, then remove all items.
+run_menu(
+    "1\n4\n1\n1\n2026-11-24\n4\n1\n0\n6\n1\ny\n6\n3\ny\n6\n4\ny\n5\n"
+    "4 - Canned Soup\nQuantity: 22 cans\nCategory: Canned goods\nStorage location: Shelf A"
+    "4 - Canned Soup\nQuantity: 21 cans\nCategory: Canned goods\nStorage location: Shelf A"
+    "Recorded distributions: 2"
+)
+
+if(menu_output MATCHES "2 - Pasta")
+    message(FATAL_ERROR "Removed item reappeared after restart:\n${menu_output}")
+endif()
+
+# A saved empty inventory must stay empty after restarting.
+run_menu("1\n5\n" "Choose an option: Inventory is empty.")
+file(REMOVE_RECURSE "${test_dir}")
