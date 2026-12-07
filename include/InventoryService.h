@@ -50,6 +50,10 @@ public:
     std::vector<FoodItem> getInventoryItems() const;
 
     int getDistributionCount() const;
+
+    std::vector<FoodItem> getItemsNearingExpiration(
+        const std::string& currentDate
+    ) const;
 };
 
 #endif

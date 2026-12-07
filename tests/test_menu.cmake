@@ -31,7 +31,7 @@ endfunction()
 
 # Add 20 units, donate 5, cancel a draft for 10, then distribute 3.
 run_menu(
-    "2\n4\nCanned Soup\ncans\nCanned goods\nShelf A\n20\n2099-12-31\n3\n4\n5\n4\n1\n1\n2026-11-24\n4\n10\n:cancel\n1\n4\n1\n1\n2026-11-24\n4\n3\n0\n6\n2\ny\n5\n"
+    "2\n4\nCanned Soup\ncans\nCanned goods\nShelf A\n20\n2099-12-31\n4\n4\n5\n5\n1\n1\n2026-11-24\n4\n10\n:cancel\n1\n5\n1\n1\n2026-11-24\n4\n3\n0\n3\n2\ny\n7\n"
     "Canceled. Returning to the main menu."
     "4 - Canned Soup\nQuantity: 22 cans\nCategory: Canned goods\nStorage location: Shelf A"
     "Recorded distributions: 1"
@@ -40,7 +40,7 @@ run_menu(
 
 # Restart, verify saved stock and distribution history, then remove all items.
 run_menu(
-    "1\n4\n1\n1\n2026-11-24\n4\n1\n0\n6\n1\ny\n6\n3\ny\n6\n4\ny\n5\n"
+    "1\n5\n1\n1\n2026-11-24\n4\n1\n0\n3\n1\ny\n3\n3\ny\n3\n4\ny\n7\n"
     "4 - Canned Soup\nQuantity: 22 cans\nCategory: Canned goods\nStorage location: Shelf A"
     "4 - Canned Soup\nQuantity: 21 cans\nCategory: Canned goods\nStorage location: Shelf A"
     "Recorded distributions: 2"
@@ -50,6 +50,30 @@ if(menu_output MATCHES "2 - Pasta")
     message(FATAL_ERROR "Removed item reappeared after restart:\n${menu_output}")
 endif()
 
-# A saved empty inventory must stay empty after restarting.
-run_menu("1\n5\n" "Choose an option: Inventory is empty.")
+# An empty inventory stays empty after restarting.
+# The expiration view should also show its empty message.
+run_menu(
+    "1\n6\n7\n"
+    "Choose an option: Inventory is empty."
+    "No items are nearing expiration."
+)
+
+# Use today's local date so this test keeps working on future days.
+string(TIMESTAMP test_today "%Y-%m-%d")
+
+# Add an item expiring today, then open the expiration view.
+run_menu(
+    "2\n10\nSoup\ncans\nCanned goods\nShelf A\n2\n${test_today}\n6\n7\n"
+    "Items expiring today through seven days from today:"
+    "10 - Soup\nQuantity: 2 cans\nExpires: ${test_today}"
+)
+
+# Distribute all remaining stock, then check both views.
+run_menu(
+    "5\n1\n1\n${test_today}\n10\n2\n0\n1\n6\n7\n"
+    "No food is currently available for distribution."
+    "10 - Soup\nQuantity: 0 cans"
+    "No items are nearing expiration."
+)
+
 file(REMOVE_RECURSE "${test_dir}")

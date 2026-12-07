@@ -95,7 +95,6 @@ TEST(InventoryServiceTest, AddsDonationToInventory) {
     EXPECT_EQ(service.getDonations().front().date, "2026-12-05");
 }
 
-
 TEST(InventoryServiceTest, DonationThenDistributionUpdatesFinalStock) {
     InventoryService service;
 
@@ -121,7 +120,6 @@ TEST(InventoryServiceTest, DonationThenDistributionUpdatesFinalStock) {
     EXPECT_EQ(service.getDistributionCount(), 1);
     EXPECT_EQ(error, "Distribution completed successfully.");
 }
-
 
 TEST(InventoryServiceTest, RejectsInvalidDistributionDatesWithoutChangingStock) {
     // Cover an impossible day, a missing leading zero, and a non-leap century year.
@@ -258,4 +256,85 @@ TEST(InventoryServiceTest, RequiresFoodItemDetailsAndExpirationDate) {
     EXPECT_EQ(item->getUnit(), "cans");
     EXPECT_EQ(item->getCategory(), "Canned goods");
     EXPECT_EQ(item->getStorageLocation(), "Shelf A");
+}
+
+TEST(InventoryServiceTest, NearExpirationIncludesBothDateBoundaries) {
+    InventoryService service;
+
+    ASSERT_TRUE(service.addFoodItem(
+        FoodItem(101, "Soup", 10, "2026-12-06",
+                 "cans", "Canned goods", "Shelf A")));
+
+    ASSERT_TRUE(service.addFoodItem(
+        FoodItem(102, "Beans", 5, "2026-12-13",
+                 "cans", "Canned goods", "Shelf A")));
+
+    ASSERT_TRUE(service.addFoodItem(
+        FoodItem(103, "Corn", 8, "2026-12-14",
+                 "cans", "Canned goods", "Shelf A")));
+
+    const auto items =
+        service.getItemsNearingExpiration("2026-12-06");
+
+    ASSERT_EQ(items.size(), 2u);
+    EXPECT_EQ(items[0].getId(), 101);
+    EXPECT_EQ(items[1].getId(), 102);
+}
+
+TEST(InventoryServiceTest, NearExpirationExcludesExpiredAndZeroStock) {
+    InventoryService service;
+
+    ASSERT_TRUE(service.addFoodItem(
+        FoodItem(101, "Soup", 10, "2026-12-05",
+                 "cans", "Canned goods", "Shelf A")));
+
+    ASSERT_TRUE(service.addFoodItem(
+        FoodItem(102, "Beans", 0, "2026-12-08",
+                 "cans", "Canned goods", "Shelf A")));
+
+    EXPECT_TRUE(
+        service.getItemsNearingExpiration("2026-12-06").empty()
+    );
+}
+
+TEST(InventoryServiceTest, NearExpirationSortsAndKeepsBatchesSeparate) {
+    InventoryService service;
+
+    // Lower ID expires later, so ID order is not expiration order.
+    ASSERT_TRUE(service.addFoodItem(
+        FoodItem(101, "Beans", 15, "2026-12-12",
+                 "cans", "Canned goods", "Shelf A")));
+
+    ASSERT_TRUE(service.addFoodItem(
+        FoodItem(102, "Beans", 5, "2026-12-07",
+                 "cans", "Canned goods", "Shelf B")));
+
+    const auto items =
+        service.getItemsNearingExpiration("2026-12-06");
+
+    ASSERT_EQ(items.size(), 2u);
+
+    EXPECT_EQ(items[0].getId(), 102);
+    EXPECT_EQ(items[0].getQuantityAvailable(), 5);
+    EXPECT_EQ(items[0].getExpirationDate(), "2026-12-07");
+
+    EXPECT_EQ(items[1].getId(), 101);
+    EXPECT_EQ(items[1].getQuantityAvailable(), 15);
+    EXPECT_EQ(items[1].getExpirationDate(), "2026-12-12");
+}
+
+TEST(InventoryServiceTest, NearExpirationReturnsEmptyWhenNothingQualifies) {
+    InventoryService service;
+
+    EXPECT_TRUE(
+        service.getItemsNearingExpiration("2026-12-06").empty()
+    );
+
+    ASSERT_TRUE(service.addFoodItem(
+        FoodItem(101, "Rice", 20, "2027-12-31",
+                 "bags", "Grains", "Shelf A")));
+
+    EXPECT_TRUE(
+        service.getItemsNearingExpiration("2026-12-06").empty()
+    );
 }
