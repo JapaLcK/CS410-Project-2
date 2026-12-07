@@ -5,4 +5,6 @@
 
 bool isValidCalendarDate(const std::string& date);
 
+std::string getDateSevenDaysLater(const std::string& date);
+
 #endif

@@ -13,8 +13,9 @@ A CS 410 project to help pantry volunteers track donated inventory and record fo
 ## Current Status
 
 The console application provides a menu to view inventory, add and remove food
-items, record donations, and register distributions. Users can perform multiple
-actions in one session and see updated stock after each completed action.
+items, record donations, register distributions, and view items nearing
+expiration. Users can perform multiple actions in one session and see updated
+stock after each completed action.
 
 Invalid input prompts users to try again. Enter `:cancel` at any input prompt
 during an operation to discard that operation and return to the main menu.
@@ -81,10 +82,11 @@ Food Pantry Menu
 
 1. View inventory
 2. Add food item
-3. Record donation
-4. Register distribution
-5. Exit
-6. Remove food item
+3. Remove food item
+4. Record donation
+5. Register distribution
+6. View items nearing expiration
+7. Exit
 8. Update minimum stock
 9. View low-stock items
 Type :cancel at any prompt to return to the main menu.
@@ -92,19 +94,37 @@ Type :cancel at any prompt to return to the main menu.
 Choose an option:
 ```
 
-- **1. View inventory** displays food item IDs, names, quantities with units, categories, storage locations, and expiration dates.
+- **1. View inventory** displays food item IDs, names, quantities with units,
+  categories, storage locations, and expiration dates. If every item's
+  quantity is zero, it displays "No food is currently available for
+  distribution." The items remain visible so staff can record donations.
+
 - **2. Add food item** asks for a unique positive ID, name, unit, category,
-  storage location, a positive starting quantity, and an expiration date in
-  `YYYY-MM-DD` format.
-- **3. Record donation** asks for an existing food item ID and a positive quantity
-  to add to its stock.
-- **4. Register distribution** asks for a household ID, staff ID, and distribution
-  date, followed by food item IDs and quantities. After adding at least one
-  item, enter `0` at the food item ID prompt to submit the distribution.
-- **5. Exit** saves the current inventory and donation and distribution records and closes the application.
-- **6. Remove food item** asks for an existing food item ID and confirmation.
+  storage location, a positive starting quantity, and an expiration date
+  in `YYYY-MM-DD` format.
+
+- **3. Remove food item** asks for an existing food item ID and confirmation.
   Enter `y` to remove the item and all its remaining stock or `n` to return
-  to the main menu. Earlier donation and distribution records retain the item ID.
+  to the main menu. Earlier donation and distribution records retain
+  the item ID.
+
+- **4. Record donation** asks for an existing food item ID and a positive
+  quantity to add to its stock.
+
+- **5. Register distribution** asks for a household ID, staff ID, and
+  distribution date, followed by food item IDs and quantities. After adding
+  at least one item, enter `0` at the food item ID prompt to submit
+  the distribution.
+
+- **6. View items nearing expiration** displays items with stock greater
+  than zero that expire between today and seven days from today, including
+  both dates. Results show each item's ID, name, quantity, unit, and
+  expiration date, with the earliest expiration first. Items with different
+  IDs remain separate even when their names match. If nothing qualifies,
+  it displays "No items are nearing expiration."
+
+- **7. Exit** saves the current inventory and donation and distribution
+  records and closes the application.
 
 - **8. Update minimum stock** sets the alert threshold for one item ID. New
   and existing items default to zero. Enter zero to disable the alert.
@@ -124,7 +144,7 @@ completed earlier in the session remain in effect.
 
 The application uses `food-pantry.sqlite3` in the directory where it was started.
 Minimum-stock thresholds are saved with the inventory and restored at startup.
-Choose **5. Exit** to save your work. Start the program from the same directory
+Choose **7. Exit** to save your work. Start the program from the same directory
 to load the saved data. Older databases keep their inventory and distribution
 records. Existing items receive unit `units`, category `Uncategorized`, and
 storage location `Unspecified`. To run a fresh demo,
@@ -144,13 +164,13 @@ Complete these steps with a fresh database:
 
 | Step | Menu option | Input | Expected result |
 |---|---:|---|---|
-| Add an item | 2 | ID `4`, name `Canned Soup`, unit `cans`, category `Canned goods`, storage location `Shelf A`, quantity `20`, expiration `2028-12-31` | Canned Soup has 20 units. |
-| Record a donation | 3 | Item ID `4`, quantity `5` | Stock increases to 25. |
-| View inventory | 1 | No additional input | Canned Soup shows 25 units. |
-| Cancel a distribution | 4 | Household ID `1`, staff ID `1`, today's date, item ID `4`, quantity `10`, then `:cancel` at the next item ID prompt | The main menu returns and Canned Soup still has 25 units. |
-| Register a distribution | 4 | Household ID `1`, staff ID `1`, today's date, item ID `4`, quantity `3`, then item ID `0` | The distribution is recorded and 22 units remain. |
-| Remove an item | 6 | Item ID `2`, then `y` to confirm | Pasta is removed from the inventory. |
-| Save and restart | 5, then 1 after restarting | Start the application from the same directory and view inventory | Canned Soup still has 22 units and Pasta is absent. |
+| Add an item | 2 | ID `4`, name `Canned Soup`, unit `cans`, category `Canned goods`, storage location `Shelf A`, quantity `20`, expiration `2028-12-31` | Canned Soup has 20 cans. |
+| Record a donation | 4 | Item ID `4`, quantity `5` | Stock increases to 25 cans. |
+| View inventory | 1 | No additional input | Canned Soup shows 25 cans. |
+| Cancel a distribution | 5 | Household ID `1`, staff ID `1`, today's date, item ID `4`, quantity `10`, then `:cancel` at the next item ID prompt | The main menu returns and Canned Soup still has 25 cans. |
+| Register a distribution | 5 | Household ID `1`, staff ID `1`, today's date, item ID `4`, quantity `3`, then item ID `0` | The distribution is recorded and 22 cans remain. |
+| Remove an item | 3 | Item ID `2`, then `y` to confirm | Pasta is removed from the inventory. |
+| Save and restart | 7, then 1 after restarting | Start the application from the same directory and view inventory | Canned Soup still has 22 cans and Pasta is absent. |
 
 Enter dates in `YYYY-MM-DD` format. If the example expiration date has passed,
 use a later date when adding Canned Soup.
@@ -169,17 +189,17 @@ use a later date when adding Canned Soup.
 Previously entered valid fields are kept while the user corrects the invalid
 answer. Rejected requests leave inventory and distribution records unchanged.
 
-For example, with the initial stock of 50 units of Rice, choose option `4`
+For example, with the initial stock of 50 units of Rice, choose option `5`
 and request 100 units. The application asks for another quantity. Enter `5`,
 then enter `0` at the next food item ID prompt to submit. Rice now has 45 units.
 
-If no unexpired food is in stock when you choose option `4`, the application
+If no unexpired food is in stock when you choose option `5`, the application
 displays a message and returns to the main menu. Expiration checks use the
 current system date.
 
 ### Successful Distribution
 
-With the initial example inventory, choose option `4` and enter:
+With the initial example inventory, choose option `5` and enter:
 
 ```text
 Household ID: 1
@@ -235,10 +255,16 @@ Automated tests cover:
 - Retrieving inventory items with their current stock.
 - Calendar-date formats, month lengths, and leap-year rules.
 - Numeric input validation, retry messages, and end-of-input handling.
+- Adding seven calendar days across month, year, and leap-year boundaries.
+- Including items expiring today and exactly seven days from today.
+- Excluding expired items, zero-stock items, and items outside that window.
+- Sorting expiration results and keeping different item IDs separate.
+- Returning an empty result when no items qualify.
 
 Automated menu integration tests cover cancellation, item removal,
-and persistence after a restart. The **Example Usage** steps can
-also be used for manual verification.
+persistence after a restart, the expiration view, and messages for empty
+or zero-stock inventory. The **Example Usage** steps can also be used
+for manual verification.
 
 ## Continuous Integration
 

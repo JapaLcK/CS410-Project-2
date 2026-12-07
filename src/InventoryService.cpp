@@ -3,6 +3,7 @@
 #include "DateUtils.h"
 #include <utility>
 #include <limits>
+#include <algorithm>
 
 InventoryService::InventoryService(std::vector<Distribution> savedDistributions,
                                    std::vector<Donation> savedDonations)
@@ -159,4 +160,37 @@ bool InventoryService::processDistribution(
     return true;
 }
 
+std::vector<FoodItem> InventoryService::getItemsNearingExpiration(
+    const std::string& currentDate
+) const {
+    std::vector<FoodItem> results;
 
+    const std::string sevenDaysLater =
+        getDateSevenDaysLater(currentDate);
+
+    if (sevenDaysLater.empty()) {
+        return results;
+    }
+
+    for (const auto& entry : inventory) {
+        const FoodItem& item = entry.second;
+        const std::string expirationDate = item.getExpirationDate();
+
+        if (item.getQuantityAvailable() > 0 &&
+            expirationDate >= currentDate &&
+            expirationDate <= sevenDaysLater) {
+            results.push_back(item);
+        }
+    }
+
+    std::sort(
+        results.begin(),
+        results.end(),
+        [](const FoodItem& first, const FoodItem& second) {
+            return first.getExpirationDate() <
+                   second.getExpirationDate();
+        }
+    );
+
+    return results;
+}
