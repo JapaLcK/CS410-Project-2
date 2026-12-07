@@ -95,7 +95,7 @@ PantryDatabase::PantryDatabase(const char* path) {
         version.next();
         schemaVersion = version.integer(0);
     }
-    if (schemaVersion > 2) {
+    if (schemaVersion > 3) {
         throw std::runtime_error("The pantry database was created by a newer version.");
     }
 
@@ -136,6 +136,13 @@ PantryDatabase::PantryDatabase(const char* path) {
             ALTER TABLE inventory ADD COLUMN storage_location TEXT NOT NULL DEFAULT 'Unspecified';
         )sql");
     }
+
+    if (schemaVersion < 3) {
+        execute(R"sql(
+            ALTER TABLE inventory ADD COLUMN minimum_stock INTEGER NOT NULL
+                DEFAULT 0 CHECK (minimum_stock >= 0);
+        )sql");
+    }
 }
 
 InventoryService PantryDatabase::load() const {
@@ -174,14 +181,14 @@ InventoryService PantryDatabase::load() const {
     InventoryService service(std::move(distributions), std::move(donations));
     Statement stock(database.get(),
                     "SELECT id, name, quantity, expiration_date, unit, category, "
-                    "storage_location FROM inventory");
+                    "storage_location, minimum_stock FROM inventory");
 
     while (stock.next()) {
         FoodItem item(stock.integer(0), stock.text(1),
                       stock.integer(2), stock.text(3), stock.text(4),
                       stock.text(5), stock.text(6));
 
-        if (!service.addFoodItem(item)) {
+        if (!item.setMinimumStock(stock.integer(7)) || !service.addFoodItem(item)) {
             throw std::runtime_error("Invalid food item in the pantry database.");
         }
     }
@@ -201,8 +208,9 @@ void PantryDatabase::save(const InventoryService& service) {
             "DELETE FROM donations; DELETE FROM inventory;");
 
     Statement stock(database.get(), R"sql(
-        INSERT INTO inventory (id, name, quantity, expiration_date, unit, category, storage_location)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO inventory (id, name, quantity, expiration_date, unit, category,
+                               storage_location, minimum_stock)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     )sql");
 
     for (const auto& item : service.getInventoryItems()) {
@@ -213,6 +221,7 @@ void PantryDatabase::save(const InventoryService& service) {
         stock.bind(5, item.getUnit());
         stock.bind(6, item.getCategory());
         stock.bind(7, item.getStorageLocation());
+        stock.bind(8, item.getMinimumStock());
         stock.insert();
     }
 
@@ -255,7 +264,7 @@ void PantryDatabase::save(const InventoryService& service) {
         donationHistory.insert();
     }
 
-    execute("PRAGMA user_version = 2; COMMIT;");
+    execute("PRAGMA user_version = 3; COMMIT;");
 }
 
 void PantryDatabase::execute(const char* sql) const {

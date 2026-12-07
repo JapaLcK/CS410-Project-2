@@ -26,6 +26,8 @@ public:
     bool addFoodItem(const FoodItem& item);
 
     bool removeFoodItem(int foodItemId);
+    bool updateMinimumStock(int foodItemId, int threshold);
+    std::vector<FoodItem> getLowStockItems() const;
 
     bool addDonation(int foodItemId, int quantity, const std::string& date);
 

@@ -29,6 +29,24 @@ function(run_menu input)
     set(menu_output "${output}" PARENT_SCOPE)
 endfunction()
 
+if(LOW_STOCK)
+    # Raising Rice's threshold above 50 must show it. A negative input is retried.
+    run_menu("9\n8\n1\n-1\n51\n9\n"
+        "No items are below their minimum stock."
+        "Please enter a whole number of at least 0."
+        "1 - Rice\nQuantity: 50 bags\nMinimum stock: 51 bags"
+    )
+
+    # A new process restores the threshold, then an equal threshold hides Rice.
+    run_menu("9\n8\n1\n50\n9\n"
+        "1 - Rice\nQuantity: 50 bags\nMinimum stock: 51 bags"
+        "No items are below their minimum stock."
+    )
+    run_menu("9\n" "No items are below their minimum stock.")
+    file(REMOVE_RECURSE "${test_dir}")
+    return()
+endif()
+
 # Add 20 units, donate 5, cancel a draft for 10, then distribute 3.
 run_menu(
     "2\n4\nCanned Soup\ncans\nCanned goods\nShelf A\n20\n2099-12-31\n3\n4\n5\n4\n1\n1\n2026-11-24\n4\n10\n:cancel\n1\n4\n1\n1\n2026-11-24\n4\n3\n0\n6\n2\ny\n5\n"

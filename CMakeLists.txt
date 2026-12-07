@@ -99,4 +99,11 @@ if(BUILD_TESTING)
             "-DAPP=$<TARGET_FILE:food_pantry>"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_menu.cmake"
     )
+    add_test(
+        NAME pantry_low_stock_workflow
+        COMMAND ${CMAKE_COMMAND}
+            "-DAPP=$<TARGET_FILE:food_pantry>"
+            -DLOW_STOCK=ON
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_menu.cmake"
+    )
 endif()

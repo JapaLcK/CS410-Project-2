@@ -259,3 +259,36 @@ TEST(InventoryServiceTest, RequiresFoodItemDetailsAndExpirationDate) {
     EXPECT_EQ(item->getCategory(), "Canned goods");
     EXPECT_EQ(item->getStorageLocation(), "Shelf A");
 }
+TEST(InventoryServiceTest, LowStockUsesStrictPerItemThresholds) {
+    InventoryService service;
+    for (int id = 1; id <= 4; ++id) {
+        ASSERT_TRUE(service.addFoodItem(
+            FoodItem(id, "Soup", id - 1, "2099-12-31", "cans", "Food", "Shelf")));
+    }
+    EXPECT_TRUE(service.getLowStockItems().empty());
+
+    ASSERT_TRUE(service.updateMinimumStock(1, 1)); // Zero stock.
+    ASSERT_TRUE(service.updateMinimumStock(2, 2)); // Below.
+    ASSERT_TRUE(service.updateMinimumStock(3, 2)); // Equal.
+    ASSERT_TRUE(service.updateMinimumStock(4, 2)); // Above.
+
+    const auto lowStock = service.getLowStockItems();
+    ASSERT_EQ(lowStock.size(), 2u);
+    EXPECT_EQ(lowStock[0].getId(), 1);
+    EXPECT_EQ(lowStock[1].getId(), 2);
+}
+
+TEST(InventoryServiceTest, UpdatingMinimumStockChangesEligibility) {
+    InventoryService service;
+    ASSERT_TRUE(service.addFoodItem(
+        FoodItem(1, "Beans", 2, "2099-12-31", "cans", "Food", "Shelf")));
+
+    ASSERT_TRUE(service.updateMinimumStock(1, 3));
+    EXPECT_FALSE(service.updateMinimumStock(1, -1));
+    EXPECT_FALSE(service.updateMinimumStock(2, 3));
+    EXPECT_EQ(service.getFoodItem(1)->getMinimumStock(), 3);
+    EXPECT_EQ(service.getLowStockItems().size(), 1u);
+
+    ASSERT_TRUE(service.updateMinimumStock(1, 2));
+    EXPECT_TRUE(service.getLowStockItems().empty());
+}
