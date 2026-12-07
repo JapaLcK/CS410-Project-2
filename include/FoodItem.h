@@ -13,6 +13,7 @@ private:
     std::string unit;
     std::string category;
     std::string storageLocation;
+    int minimumStock = 0;
 
 public:
     FoodItem(int id, std::string name, int quantityAvailable,
@@ -27,6 +28,8 @@ public:
     const std::string& getUnit() const;
     const std::string& getCategory() const;
     const std::string& getStorageLocation() const;
+    int getMinimumStock() const;
+    bool setMinimumStock(int threshold);
 
     bool reduceQuantity(int quantity);
     void addQuantity(int quantity);

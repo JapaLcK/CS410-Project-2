@@ -87,6 +87,8 @@ Food Pantry Menu
 5. Register distribution
 6. View items nearing expiration
 7. Exit
+8. Update minimum stock
+9. View low-stock items
 Type :cancel at any prompt to return to the main menu.
 
 Choose an option:
@@ -124,6 +126,13 @@ Choose an option:
 - **7. Exit** saves the current inventory and donation and distribution
   records and closes the application.
 
+- **8. Update minimum stock** sets the alert threshold for one item ID. New
+  and existing items default to zero. Enter zero to disable the alert.
+- **9. View low-stock items** lists each qualifying item's ID, name, quantity,
+  unit, and threshold. An item qualifies when its quantity is strictly below
+  its threshold. Zero-stock items qualify when their threshold is positive.
+  Items with different IDs are evaluated separately, even if their names match.
+
 ### Cancel an Operation
 
 Enter `:cancel` at any input prompt during an operation to return to the main
@@ -134,6 +143,7 @@ completed earlier in the session remain in effect.
 ### Saved Data
 
 The application uses `food-pantry.sqlite3` in the directory where it was started.
+Minimum-stock thresholds are saved with the inventory and restored at startup.
 Choose **7. Exit** to save your work. Start the program from the same directory
 to load the saved data. Older databases keep their inventory and distribution
 records. Existing items receive unit `units`, category `Uncategorized`, and

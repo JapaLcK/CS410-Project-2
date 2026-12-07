@@ -38,6 +38,21 @@ bool InventoryService::removeFoodItem(int foodItemId) {
     return inventory.erase(foodItemId) != 0;
 }
 
+bool InventoryService::updateMinimumStock(int foodItemId, int threshold) {
+    const auto item = inventory.find(foodItemId);
+    return item != inventory.end() && item->second.setMinimumStock(threshold);
+}
+
+std::vector<FoodItem> InventoryService::getLowStockItems() const {
+    std::vector<FoodItem> items;
+    for (const auto& [id, item] : inventory) {
+        if (item.getQuantityAvailable() < item.getMinimumStock()) {
+            items.push_back(item);
+        }
+    }
+    return items;
+}
+
 bool InventoryService::addDonation(int foodItemId, int quantity,
                                    const std::string& date) {
     auto it = inventory.find(foodItemId);

@@ -382,6 +382,48 @@ void removeFoodItem(InventoryService& service) {
     }
 }
 
+void updateMinimumStock(InventoryService& service) {
+    if (service.getInventoryItems().empty()) {
+        std::cout << "Inventory is empty.\n";
+        return;
+    }
+
+    displayInventory(service);
+    int id;
+    while (readInteger("Food item ID: ", id, 1)) {
+        const FoodItem* item = service.getFoodItem(id);
+        if (item == nullptr) {
+            std::cout << "That food item ID does not exist. Please try again.\n";
+            continue;
+        }
+
+        std::cout << "Current minimum stock: " << item->getMinimumStock()
+                  << ' ' << item->getUnit() << '\n';
+        int threshold;
+        if (readInteger("New minimum stock: ", threshold, 0) &&
+            service.updateMinimumStock(id, threshold)) {
+            std::cout << "Minimum stock updated.\n";
+        }
+        return;
+    }
+}
+
+void displayLowStock(const InventoryService& service) {
+    const auto items = service.getLowStockItems();
+    if (items.empty()) {
+        std::cout << "No items are below their minimum stock.\n";
+        return;
+    }
+
+    std::cout << "\nLow-stock items:\n";
+    for (const FoodItem& item : items) {
+        std::cout << item.getId() << " - " << item.getName()
+                  << "\nQuantity: " << item.getQuantityAvailable() << ' ' << item.getUnit()
+                  << "\nMinimum stock: " << item.getMinimumStock() << ' ' << item.getUnit()
+                  << "\n\n";
+    }
+}
+
 void runMenu(InventoryService& service) {
     while (true) {
         std::cout << "\nFood Pantry Menu\n\n"
@@ -392,6 +434,8 @@ void runMenu(InventoryService& service) {
                   << "5. Register distribution\n"
                   << "6. View items nearing expiration\n"
                   << "7. Exit\n"
+                  << "8. Update minimum stock\n"
+                  << "9. View low-stock items\n"
                   << "Type :cancel at any prompt to return to the main menu.\n";
 
         int choice;
@@ -420,12 +464,18 @@ void runMenu(InventoryService& service) {
                 registerDistribution(service);
                 break;
             case 6:
-                displayItemsNearingExpiration(service); 
+                displayItemsNearingExpiration(service);
                 break;
             case 7:
                 return;
+            case 8:
+                updateMinimumStock(service);
+                break;
+            case 9:
+                displayLowStock(service);
+                break;
             default:
-                std::cout << "Please choose an option from 1 to 7.\n";
+                std::cout << "Please choose a listed option.\n";
                 break;
         }
 

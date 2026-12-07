@@ -38,6 +38,19 @@ const std::string& FoodItem::getStorageLocation() const {
     return storageLocation;
 }
 
+int FoodItem::getMinimumStock() const {
+    return minimumStock;
+}
+
+bool FoodItem::setMinimumStock(int threshold) {
+    if (threshold < 0) {
+        return false;
+    }
+
+    minimumStock = threshold;
+    return true;
+}
+
 bool FoodItem::reduceQuantity(int quantity) {
     if (quantity <= 0 || quantity > quantityAvailable) {
         return false;
