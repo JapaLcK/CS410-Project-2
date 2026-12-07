@@ -44,6 +44,7 @@ public:
                      std::vector<Donation> savedDonations);
 
     const std::vector<Distribution>& getDistributions() const;
+    std::vector<Distribution> getDistributionsForHousehold(int householdId) const;
 
 
     const FoodItem* getFoodItem(int foodItemId) const;

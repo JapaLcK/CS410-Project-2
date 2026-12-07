@@ -89,6 +89,21 @@ else()
     set(pantry_sqlite_target SQLite::SQLite3)
 endif()
 
+if(BUILD_TESTING)
+    add_executable(
+        pantry_database_tests
+        tests/test_PantryDatabase.cpp
+        src/PantryDatabase.cpp
+    )
+
+    target_link_libraries(
+        pantry_database_tests
+        PRIVATE pantry_lib GTest::gtest_main ${pantry_sqlite_target}
+    )
+
+    gtest_discover_tests(pantry_database_tests)
+endif()
+
 add_executable(food_pantry src/main.cpp src/PantryDatabase.cpp)
 target_link_libraries(food_pantry PRIVATE pantry_lib ${pantry_sqlite_target})
 
