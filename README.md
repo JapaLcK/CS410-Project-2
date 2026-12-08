@@ -12,9 +12,7 @@ A CS 410 project to help pantry volunteers track donated inventory and record fo
 
 ## Current Status
 
-The console application provides a menu to view inventory, add and remove food
-items, record donations, register distributions, and view items nearing
-expiration. Users can perform multiple actions in one session and see updated
+The console application provides a menu to view inventory, add and remove food items, record donations, register distributions, view items nearing expiration, update minimum-stock thresholds, view low-stock items, and view distribution history for individual households. Users can perform multiple actions in one session and see updated
 stock after each completed action.
 
 Invalid input prompts users to try again. Enter `:cancel` at any input prompt
@@ -89,6 +87,7 @@ Food Pantry Menu
 7. Exit
 8. Update minimum stock
 9. View low-stock items
+10. View household distribution history
 Type :cancel at any prompt to return to the main menu.
 
 Choose an option:
@@ -132,6 +131,7 @@ Choose an option:
   unit, and threshold. An item qualifies when its quantity is strictly below
   its threshold. Zero-stock items qualify when their threshold is positive.
   Items with different IDs are evaluated separately, even if their names match.
+- **10. View household distribution history** asks for a positive household ID and displays all recorded distributions for that household. Results are sorted by distribution date, newest first. Each distribution displays its date, staff ID, and distributed food items with their IDs, names, quantities, and units. Names and units are saved when the distribution is recorded, so removing an item or reusing its ID does not change past entries. For older records whose item was already removed, the ID and quantity are displayed with the message "Item removed; details unavailable." If the household has no recorded distributions, the application displays a message indicating that no history was found.
 
 ### Cancel an Operation
 
@@ -143,7 +143,7 @@ completed earlier in the session remain in effect.
 ### Saved Data
 
 The application uses `food-pantry.sqlite3` in the directory where it was started.
-Minimum-stock thresholds are saved with the inventory and restored at startup.
+Minimum-stock thresholds, donation records, inventory, and distribution history are saved in SQLite and restored at startup. Household distribution history remains available after the application is closed and restarted, even if a distributed food item is subsequently removed from inventory.
 Choose **7. Exit** to save your work. Start the program from the same directory
 to load the saved data. Older databases keep their inventory and distribution
 records. Existing items receive unit `units`, category `Uncategorized`, and
@@ -260,6 +260,12 @@ Automated tests cover:
 - Excluding expired items, zero-stock items, and items outside that window.
 - Sorting expiration results and keeping different item IDs separate.
 - Returning an empty result when no items qualify.
+- Filtering distribution history by household ID.
+- Sorting household distribution history by date, newest first.
+- Returning empty history for households without distributions.
+- Preserving household distribution history after closing and reopening the SQLite database.
+- Keeping the original item name and unit in the history after its ID is reused.
+- Upgrading distribution records from schema version 3.
 
 Automated menu integration tests cover cancellation, item removal,
 persistence after a restart, the expiration view, and messages for empty
@@ -281,8 +287,8 @@ requests. Check the pull request's **Checks** tab for the current CI result.
 - Household and staff IDs must be positive. The application stores them as
   entered without looking up household or staff records.
 - Expiration dates are required. Support for optional expiration dates is unfinished.
-- Donation records are stored in SQLite. The console has no history view or
-  separate batch tracking.
+- Donation records are stored in SQLite, but the console does not yet provide a donation history view or separate batch tracking.
+- Distribution history can be viewed by household ID, but household and staff records are not maintained separately.
 - Distribution dates can be any valid calendar date.
 - Search, reports, and additional item-status features listed in the project
   goals are outside the current console workflow.

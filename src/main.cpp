@@ -424,6 +424,62 @@ void displayLowStock(const InventoryService& service) {
     }
 }
 
+void displayHouseholdDistributionHistory(
+    const InventoryService& service) {
+
+    int householdId;
+
+    if (!readInteger("Household ID: ", householdId, 1)) {
+        return;
+    }
+
+    const auto history =
+        service.getDistributionsForHousehold(householdId);
+
+    if (history.empty()) {
+        std::cout << "No distribution history found for household "
+                  << householdId << ".\n";
+        return;
+    }
+
+    std::cout << "\nDistribution history for household "
+              << householdId << ":\n";
+
+    for (const Distribution& distribution : history) {
+        std::cout << "\nDate: " << distribution.getDate()
+                  << "\nStaff ID: " << distribution.getStaffId()
+                  << "\nItems:\n";
+
+        // Sort item IDs for consistent display.
+        std::vector<std::pair<int, int>> items(
+            distribution.getItems().begin(),
+            distribution.getItems().end()
+        );
+
+        std::sort(
+            items.begin(),
+            items.end(),
+            [](const auto& first, const auto& second) {
+                return first.first < second.first;
+            }
+        );
+
+        for (const auto& [itemId, quantity] : items) {
+            const auto* details = distribution.getItemDetails(itemId);
+
+            if (details == nullptr) {
+                std::cout << "Food item ID " << itemId
+                          << ": Item removed; details unavailable."
+                          << " Quantity: " << quantity << '\n';
+            } else {
+                std::cout << itemId << " - " << details->name
+                          << "\nQuantity: " << quantity
+                          << ' ' << details->unit << '\n';
+            }
+        }
+    }
+}
+
 void runMenu(InventoryService& service) {
     while (true) {
         std::cout << "\nFood Pantry Menu\n\n"
@@ -436,6 +492,7 @@ void runMenu(InventoryService& service) {
                   << "7. Exit\n"
                   << "8. Update minimum stock\n"
                   << "9. View low-stock items\n"
+                  << "10. View household distribution history\n"
                   << "Type :cancel at any prompt to return to the main menu.\n";
 
         int choice;
@@ -473,6 +530,9 @@ void runMenu(InventoryService& service) {
                 break;
             case 9:
                 displayLowStock(service);
+                break;
+            case 10:
+                displayHouseholdDistributionHistory(service);
                 break;
             default:
                 std::cout << "Please choose a listed option.\n";

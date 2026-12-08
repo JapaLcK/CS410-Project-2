@@ -18,6 +18,29 @@ const std::vector<Distribution>& InventoryService::getDistributions() const {
     return distributions;
 }
 
+std::vector<Distribution> InventoryService::getDistributionsForHousehold(
+    int householdId) const {
+
+    std::vector<Distribution> history;
+
+    for (const Distribution& distribution : distributions) {
+        if (distribution.getHouseholdId() == householdId) {
+            history.push_back(distribution);
+        }
+    }
+
+    // Newest distribution dates appear first.
+    std::sort(
+        history.begin(),
+        history.end(),
+        [](const Distribution& first, const Distribution& second) {
+            return first.getDate() > second.getDate();
+        }
+    );
+
+    return history;
+}
+
 bool InventoryService::addFoodItem(const FoodItem& item) {
     constexpr const char* whitespace = " \t\n\r\f\v";
     if (item.getId() <= 0 ||
@@ -145,16 +168,20 @@ bool InventoryService::processDistribution(
         }
     }
 
-    
+    // Save each name and unit now. The item ID may later belong to another item.
+    Distribution recorded = distribution;
+
     for (const auto& request : requestedItems) {
         int foodItemId = request.first;
         int quantity = request.second;
 
-        inventory.at(foodItemId).reduceQuantity(quantity);
+        FoodItem& food = inventory.at(foodItemId);
+        food.reduceQuantity(quantity);
+        recorded.setItemDetails(foodItemId, food.getName(), food.getUnit());
     }
 
     // Records only successful distributions.
-    distributions.push_back(distribution);
+    distributions.push_back(recorded);
 
     errorMessage = "Distribution completed successfully.";
     return true;

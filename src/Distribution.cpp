@@ -42,3 +42,18 @@ int Distribution::getItemQuantity(int foodItemId) const {
 const std::unordered_map<int, int>& Distribution::getItems() const {
     return items;
 }
+
+void Distribution::setItemDetails(int foodItemId, const std::string& name,
+                                  const std::string& unit) {
+    itemDetails[foodItemId] = {name, unit};
+}
+
+const DistributedItemDetails* Distribution::getItemDetails(int foodItemId) const {
+    auto it = itemDetails.find(foodItemId);
+
+    if (it == itemDetails.end()) {
+        return nullptr;
+    }
+
+    return &it->second;
+}

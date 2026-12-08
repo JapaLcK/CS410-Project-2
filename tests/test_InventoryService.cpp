@@ -372,3 +372,44 @@ TEST(InventoryServiceTest, UpdatingMinimumStockChangesEligibility) {
     ASSERT_TRUE(service.updateMinimumStock(1, 2));
     EXPECT_TRUE(service.getLowStockItems().empty());
 }
+
+TEST(InventoryServiceTest, FiltersAndSortsHouseholdDistributionHistory) {
+    InventoryService service;
+
+    ASSERT_TRUE(service.addFoodItem(
+        FoodItem(101, "Soup", 50, "2028-12-31",
+                 "cans", "Canned goods", "Shelf A")));
+
+    Distribution first(1, 10, "2026-12-01");
+    ASSERT_TRUE(first.addItem(101, 2));
+
+    Distribution second(2, 20, "2026-12-06");
+    ASSERT_TRUE(second.addItem(101, 3));
+
+    Distribution third(1, 10, "2026-12-04");
+    ASSERT_TRUE(third.addItem(101, 4));
+
+    std::string error;
+
+    ASSERT_TRUE(service.processDistribution(first, "2026-12-07", error));
+    ASSERT_TRUE(service.processDistribution(second, "2026-12-07", error));
+    ASSERT_TRUE(service.processDistribution(third, "2026-12-07", error));
+
+    const auto history = service.getDistributionsForHousehold(1);
+
+    ASSERT_EQ(history.size(), 2u);
+
+    EXPECT_EQ(history[0].getDate(), "2026-12-04");
+    EXPECT_EQ(history[1].getDate(), "2026-12-01");
+
+    EXPECT_EQ(history[0].getHouseholdId(), 1);
+    EXPECT_EQ(history[1].getHouseholdId(), 1);
+}
+
+TEST(InventoryServiceTest, ReturnsEmptyHistoryForHouseholdWithoutDistributions) {
+    InventoryService service;
+
+    EXPECT_TRUE(
+        service.getDistributionsForHousehold(999).empty()
+    );
+}
