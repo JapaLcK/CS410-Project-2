@@ -168,16 +168,20 @@ bool InventoryService::processDistribution(
         }
     }
 
-    
+    // Save each name and unit now. The item ID may later belong to another item.
+    Distribution recorded = distribution;
+
     for (const auto& request : requestedItems) {
         int foodItemId = request.first;
         int quantity = request.second;
 
-        inventory.at(foodItemId).reduceQuantity(quantity);
+        FoodItem& food = inventory.at(foodItemId);
+        food.reduceQuantity(quantity);
+        recorded.setItemDetails(foodItemId, food.getName(), food.getUnit());
     }
 
     // Records only successful distributions.
-    distributions.push_back(distribution);
+    distributions.push_back(recorded);
 
     errorMessage = "Distribution completed successfully.";
     return true;

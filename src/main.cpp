@@ -465,16 +465,16 @@ void displayHouseholdDistributionHistory(
         );
 
         for (const auto& [itemId, quantity] : items) {
-            const FoodItem* item = service.getFoodItem(itemId);
+            const auto* details = distribution.getItemDetails(itemId);
 
-            if (item == nullptr) {
+            if (details == nullptr) {
                 std::cout << "Food item ID " << itemId
                           << ": Item removed; details unavailable."
                           << " Quantity: " << quantity << '\n';
             } else {
-                std::cout << itemId << " - " << item->getName()
+                std::cout << itemId << " - " << details->name
                           << "\nQuantity: " << quantity
-                          << ' ' << item->getUnit() << '\n';
+                          << ' ' << details->unit << '\n';
             }
         }
     }

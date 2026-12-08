@@ -131,7 +131,7 @@ Choose an option:
   unit, and threshold. An item qualifies when its quantity is strictly below
   its threshold. Zero-stock items qualify when their threshold is positive.
   Items with different IDs are evaluated separately, even if their names match.
-  - **10. View household distribution history** asks for a positive household ID and displays all recorded distributions for that household. Results are sorted by distribution date, newest first. Each distribution displays its date, staff ID, and distributed food items with their IDs, names, quantities, and units. If a food item has since been removed from inventory, its ID and quantity are still displayed with the message "Item removed; details unavailable." If the household has no recorded distributions, the application displays a message indicating that no history was found.
+- **10. View household distribution history** asks for a positive household ID and displays all recorded distributions for that household. Results are sorted by distribution date, newest first. Each distribution displays its date, staff ID, and distributed food items with their IDs, names, quantities, and units. Names and units are saved when the distribution is recorded, so removing an item or reusing its ID does not change past entries. For older records whose item was already removed, the ID and quantity are displayed with the message "Item removed; details unavailable." If the household has no recorded distributions, the application displays a message indicating that no history was found.
 
 ### Cancel an Operation
 
@@ -264,6 +264,8 @@ Automated tests cover:
 - Sorting household distribution history by date, newest first.
 - Returning empty history for households without distributions.
 - Preserving household distribution history after closing and reopening the SQLite database.
+- Keeping the original item name and unit in the history after its ID is reused.
+- Upgrading distribution records from schema version 3.
 
 Automated menu integration tests cover cancellation, item removal,
 persistence after a restart, the expiration view, and messages for empty
